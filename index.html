@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Painel Mk - VIP</title>
+    <style>
+        :root {
+            --cor-principal: #ff0000;
+            --fundo-menu: #121212;
+            --fundo-lateral: #1a1a1a;
+            --texto: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            background: transparent;
+            font-family: Arial, sans-serif;
+            color: var(--texto);
+            user-select: none;
+        }
+
+        /* TELA DE LOGIN E CONTROLE */
+        #login-screen, #activation-screen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            background: var(--fundo-menu);
+            border: 1px solid var(--cor-principal);
+            padding: 20px;
+            text-align: center;
+            z-index: 10000;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+        }
+
+        #activation-screen { display: none; }
+
+        input[type="password"] {
+            width: 80%;
+            padding: 8px;
+            margin: 15px 0;
+            background: #222;
+            border: 1px solid #444;
+            color: white;
+            text-align: center;
+        }
+
+        .btn-lgn {
+            background: var(--cor-principal);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        /* SWITCHES */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #444;
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px; width: 14px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--cor-principal); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* BOTÃO FLUTUANTE */
+        #float-btn {
+            display: none;
+            position: fixed;
+            top: 50px;
+            left: 10px;
+            width: 50px;
+            height: 50px;
+            background: var(--cor-principal);
+            border-radius: 50%;
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* PAINEL MK */
+        #main-panel {
+            display: none;
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            width: 420px;
+            height: 280px;
+            background: var(--fundo-menu);
+            border: 1px solid #333;
+            z-index: 9998;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .top-bar { background: var(--cor-principal); height: 30px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: bold; }
+        .content { display: flex; flex: 1; }
+        .sidebar { width: 110px; background: var(--fundo-lateral); display: flex; flex-direction: column; }
+        .tab { padding: 12px 10px; font-size: 12px; cursor: pointer; border-left: 3px solid transparent; opacity: 0.6; }
+        .tab.active { background: #252525; border-left: 3px solid var(--cor-principal); opacity: 1; }
+        
+        .tab-content { display: none; flex: 1; padding: 15px; flex-direction: column; gap: 10px; }
+        .tab-content.active { display: flex; }
+
+        .option { display: flex; align-items: center; font-size: 13px; cursor: pointer; }
+        .checkbox { width: 18px; height: 18px; border: 1px solid #555; margin-right: 10px; background: #222; display: flex; justify-content: center; align-items: center; }
+        .active-opt .checkbox { background: var(--cor-principal); border-color: var(--cor-principal); }
+        .active-opt .checkbox::after { content: '✓'; font-size: 12px; color: white; }
+
+        /* SLIDER FOV ATUALIZADO 1 A 100 */
+        input[type="range"] { width: 100%; accent-color: var(--cor-principal); opacity: 0.3; pointer-events: none; }
+        .fov-active input[type="range"] { opacity: 1; pointer-events: auto; }
+        .value-box { background: #222; padding: 5px; text-align: center; border-radius: 4px; font-size: 12px; border: 1px solid #333; color: var(--cor-principal); }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <h3>PAINEL MK - LOGIN</h3>
+        <input type="password" id="pass" placeholder="SENHA">
+        <button class="btn-lgn" onclick="auth()">ENTRAR</button>
+    </div>
+
+    <!-- TELA DE ATIVAÇÃO -->
+    <div id="activation-screen">
+        <h3 style="color: var(--cor-principal)">PAINEL MK ATIVO</h3>
+        <div class="switch-container">
+            <span>EXIBIR FLUTUANTE:</span>
+            <label class="switch">
+                <input type="checkbox" id="master-toggle" onchange="toggleMaster()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <p style="font-size: 10px; color: #888;">Criadores: Yuki & Edrizio [3005]</p>
+    </div>
+
+    <!-- BOTÃO FLUTUANTE -->
+    <div id="float-btn" onclick="toggleMenu()">MK</div>
+
+    <!-- PAINEL PRINCIPAL -->
+    <div id="main-panel">
+        <div class="top-bar">▶ Painel Mk - @yuki_edrizio.ff</div>
+        <div class="content">
+            <div class="sidebar">
+                <div class="tab active" onclick="openTab(event, 'tricks')">Tricks</div>
+                <div class="tab" onclick="openTab(event, 'hs')">HS Ajuste</div>
+                <div class="tab" onclick="openTab(event, 'bypass')">Bypass</div>
+            </div>
+
+            <!-- ABA TRICKS -->
+            <div id="tricks" class="tab-content active">
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> Aim Lock</div>
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> No Recoil</div>
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> Auxílio de Mira</div>
+                
+                <div id="fov-section" style="margin-top: 5px;">
+                    <div class="switch-container">
+                        <span style="font-size: 12px;">Ativar Aim Fov</span>
+                        <label class="switch">
+                            <input type="checkbox" onchange="toggleFov(this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div style="font-size: 11px; color: #888; display: flex; justify-content: space-between;">
+                        <span>Range (1-100)</span> <span id="fov-val">50</span>
+                    </div>
+                    <!-- AJUSTADO DE 1 A 100 -->
+                    <input type="range" min="1" max="100" value="50" oninput="document.getElementById('fov-val').innerText = this.value">
+                </div>
+            </div>
+
+            <!-- ABA HS -->
+            <div id="hs" class="tab-content">
+                <div class="option" onclick="selectSingle(this, 'hs')"><div class="checkbox"></div> HS Cabeça (100%)</div>
+                <div class="option" onclick="selectSingle(this, 'hs')"><div class="checkbox"></div> HS Pescoço</div>
+                <div class="option" onclick="selectSingle(this, 'hs')"><div class="checkbox"></div> HS Peito</div>
+            </div>
+
+            <!-- ABA BYPASS -->
+            <div id="bypass" class="tab-content">
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> Anti-Ban (Safe)</div>
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> Limpar Logs</div>
+                <div class="option" onclick="this.classList.toggle('active-opt')"><div class="checkbox"></div> Bypass Engine v2</div>
+                <div class="value-box" style="margin-top: 15px;">STATUS: PROTEGIDO</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function auth() {
+            if(document.getElementById('pass').value === 'Mk') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('activation-screen').style.display = 'block';
+            } else { alert('Senha incorreta!'); }
+        }
+
+        function toggleMaster() {
+            let isAtivo = document.getElementById('master-toggle').checked;
+            document.getElementById('float-btn').style.display = isAtivo ? 'flex' : 'none';
+            if(!isAtivo) document.getElementById('main-panel').style.display = 'none';
+        }
+
+        function toggleMenu() {
+            let p = document.getElementById('main-panel');
+            p.style.display = (p.style.display === 'none' || p.style.display === '') ? 'flex' : 'none';
+        }
+
+        function toggleFov(cb) {
+            let section = document.getElementById('fov-section');
+            cb.checked ? section.classList.add('fov-active') : section.classList.remove('fov-active');
+        }
+
+        function openTab(evt, tabName) {
+            let i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) { tabcontent[i].classList.remove("active"); }
+            tablinks = document.getElementsByClassName("tab");
+            for (i = 0; i < tablinks.length; i++) { tablinks[i].classList.remove("active"); }
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        function selectSingle(elem, section) {
+            let options = document.querySelectorAll(`#${section} .option`);
+            options.forEach(opt => opt.classList.remove('active-opt'));
+            elem.classList.add('active-opt');
+        }
+
+        // Arrastar ícone
+        const btn = document.getElementById('float-btn');
+        btn.ontouchmove = function(e) {
+            let touch = e.touches[0];
+            btn.style.left = (touch.clientX - 25) + 'px';
+            btn.style.top = (touch.clientY - 25) + 'px';
+        };
+    </script>
+</body>
+</html>
